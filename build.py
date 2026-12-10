@@ -137,6 +137,31 @@ for s in stores:
         attached[s['c']] += 1
 print('milk stores with data', dict(attached), 'excel keys', len(milk))
 
+# 用戶截圖手動補系列：A=有賣 y，C=冇賣 n。空白店唔填（冇賣奶粉／結束營業）。
+import csv
+manual_applied=[]
+manual_skipped=[]
+with open('/workspace/store-search/data/manual-series.csv', encoding='utf-8') as fh:
+    for row in csv.DictReader(fh):
+        key=(row['channel'], str(row['store']))
+        target=None
+        for s in stores:
+            if (s['c'], str(s['s']))==key:
+                target=s
+                break
+        if target is None:
+            manual_skipped.append((key,'not on site'))
+            continue
+        cur=target.get('f') or ''
+        if cur and set(cur)!={'u'}:
+            manual_skipped.append((key,'already has data',cur))
+            continue
+        target['f']=row['flags']
+        manual_applied.append((key,row['flags']))
+print('manual series applied', len(manual_applied))
+print('manual series skipped', manual_skipped)
+
+
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
 open('index.html','w',encoding='utf-8').write(tpl.replace('/*__DATA__*/[]',data))
