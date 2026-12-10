@@ -38,6 +38,89 @@ print(collections.Counter(s['c'] for s in stores))
 print('remote by channel',collections.Counter(s['c'] for s in remote))
 print('gdn',len(gdn),'attached',dict(hits))
 print('gdn names',[(s['s'],s['g'],s['c'],s['n']) for s in stores if 'g' in s])
+
+# 奶粉系列：只用 MNG-美素、WTC-美素，唔用 Worksheet
+# 順序：金裝、皇家、有機、Signature、媽媽奶粉、兒童奶粉、HA低敏
+# y=有賣（系列入面有任何一款 A），n=冇賣（有資料但全部 C），u=未有資料
+import re
+MILK='/workspace/store-search/data/friso-oos.xlsx'
+mwb=openpyxl.load_workbook(MILK, data_only=True)
+
+def series_of(item):
+    u=item.upper()
+    if 'SIGNATURE' in u:
+        return 'sig'
+    if '有機' in item:
+        return 'org'
+    if '兒童' in item:
+        return 'kid'
+    if '媽咪' in item or '媽媽' in item:
+        return 'mom'
+    if '低敏' in item:
+        return 'ha'
+    if '皇家' in item:
+        return 'royal'
+    if '金裝' in item:
+        return 'gold'
+    return None
+
+def split_store(st):
+    st='' if st is None else str(st).strip()
+    m=re.match(r'^(MNG|WTC|WLC|WCL|PNS)\s*-\s*(.+)$', st, re.I)
+    if m:
+        pfx=m.group(1).upper()
+        if pfx=='WLC':
+            pfx='WCL'
+        return pfx, m.group(2).strip()
+    return None, st
+
+milk=collections.defaultdict(lambda: collections.defaultdict(set))
+
+def ingest(ws, header_row):
+    rows=list(ws.iter_rows(values_only=True))
+    hdr=list(rows[header_row-1])
+    idx={h:i for i,h in enumerate(hdr) if h}
+    for r in rows[header_row:]:
+        if not any(x not in (None,'') for x in r):
+            continue
+        ch='' if r[idx['Channel Code']] is None else str(r[idx['Channel Code']]).strip()
+        st=r[idx['Store Code']]
+        item='' if r[idx['Item Name']] is None else str(r[idx['Item Name']]).strip()
+        ans='' if r[idx['Answer']] is None else str(r[idx['Answer']]).strip().upper()
+        pfx,c=split_store(st)
+        if ch=='WKD' and pfx:
+            channel=pfx
+        else:
+            channel=ch
+        if channel not in ('MNG','WTC'):
+            continue
+        ser=series_of(item)
+        if not ser or ans not in ('A','C'):
+            continue
+        milk[(channel,c)][ser].add(ans)
+
+ingest(mwb['MNG-美素'], 1)
+ingest(mwb['WTC-美素'], 5)
+ORDER=['gold','royal','org','sig','mom','kid','ha']
+attached=collections.Counter()
+for s in stores:
+    if s['c'] not in ('MNG','WTC'):
+        continue
+    bucket=milk.get((s['c'], str(s['s'])))
+    flags=[]
+    for ser in ORDER:
+        ans=None if not bucket else bucket.get(ser)
+        if not ans:
+            flags.append('u')
+        elif 'A' in ans:
+            flags.append('y')
+        else:
+            flags.append('n')
+    s['f']=''.join(flags)
+    if set(flags)!={'u'}:
+        attached[s['c']] += 1
+print('milk stores with data', dict(attached), 'excel keys', len(milk))
+
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
 open('index.html','w',encoding='utf-8').write(tpl.replace('/*__DATA__*/[]',data))
