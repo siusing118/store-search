@@ -209,6 +209,14 @@ for s in stores:
 print('data3 stores updated', len(d3_changed))
 print('data3 conflicts kept existing', d3_conflict)
 
+# 用戶更正：WTC 374 海港城唔會有賣 Signature
+for s in stores:
+    if s['c']=='WTC' and str(s['s'])=='374':
+        cur=list(s.get('f') or 'u'*7)
+        cur[ORDER.index('sig')]='n'
+        s['f']=''.join(cur)
+        print('WTC 374 Signature set to n', s['f'])
+
 
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
