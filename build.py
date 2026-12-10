@@ -217,6 +217,24 @@ for s in stores:
         s['f']=''.join(cur)
         print('WTC 374 Signature set to n', s['f'])
 
+# 用戶更正：呢 5 間列出嘅系列係有賣。冇列出、而家仲係未有資料嘅，唔改。
+USER_SOLD_5={
+    ('MNG','FA'): ['gold','royal','org','kid'],
+    ('MNG','FU'): ['gold','royal','org','kid','sig'],
+    ('MNG','PZ'): ['gold','royal','org'],
+    ('MNG','SS'): ['gold','royal','org','kid'],
+    ('MNG','SY'): ['gold','royal','org'],
+}
+for s in stores:
+    key=(s['c'], str(s['s']))
+    if key not in USER_SOLD_5:
+        continue
+    cur=list(s.get('f') or 'u'*7)
+    for ser in USER_SOLD_5[key]:
+        cur[ORDER.index(ser)]='y'
+    s['f']=''.join(cur)
+    print('user sold 5', key, s['n'], s['f'])
+
 
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
