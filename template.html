@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title>Store Code 搜尋</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --text:#1c1f23; --muted:#5f6b76; --line:#e3e7eb; --accent:#1f6feb; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    -webkit-text-size-adjust:100%; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); padding:12px 12px 8px;
+    padding-top:calc(12px + env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
+  h1 { font-size:20px; margin:0 0 8px; }
+  .sub { font-size:12px; color:var(--muted); margin:0 0 8px; }
+  .box { display:flex; gap:6px; }
+  #q { flex:1; font-size:20px; padding:12px 14px; border:2px solid var(--accent); border-radius:12px;
+    background:#fff; outline:none; min-width:0; }
+  #clear { border:1px solid var(--line); background:#fff; border-radius:12px; padding:0 14px; font-size:16px; color:var(--muted); }
+  main { padding:10px 12px 40px; max-width:720px; margin:0 auto; }
+  header .inner { max-width:720px; margin:0 auto; }
+  .status { font-size:14px; color:var(--muted); margin:6px 2px 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .ch { font-weight:700; font-size:13px; color:#fff; padding:3px 8px; border-radius:6px; letter-spacing:.5px; }
+  .ch-PNS { background:#d9480f; } .ch-WCL { background:#2b8a3e; } .ch-MNG { background:#c2255c; } .ch-WTC { background:#1971c2; }
+  .code { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
+  .tag { font-size:12px; padding:2px 7px; border-radius:999px; border:1px solid; }
+  .tag-remote { color:#9c5b00; border-color:#f0b429; background:#fff8e1; }
+  .tag-gdn { color:#5f3dc4; border-color:#b197fc; background:#f3f0ff; }
+  .tag-match { color:var(--muted); border-color:var(--line); background:#f8f9fa; }
+  .name { font-size:18px; font-weight:700; margin:8px 0 4px; }
+  .addr { font-size:15px; line-height:1.45; margin:0 0 6px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:6px 0 0; font-size:14px; }
+  dt { color:var(--muted); white-space:nowrap; } dd { margin:0; }
+  .empty { text-align:center; color:var(--muted); padding:30px 10px; font-size:16px; }
+  .hint { font-size:13px; color:var(--muted); line-height:1.6; }
+  footer { font-size:12px; color:var(--muted); text-align:center; padding:10px; }
+  mark { background:#fff3bf; padding:0 1px; border-radius:2px; }
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>Store Code 搜尋</h1>
+  <p class="sub">輸入 StoreCode（例如 027、455、HM）或 GDN Code，亦可輸入分店名稱</p>
+  <div class="box">
+    <input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      placeholder="Store Code / GDN Code / 舖名" aria-label="搜尋">
+    <button id="clear" type="button" aria-label="清除">✕</button>
+  </div>
+</div></header>
+<main>
+  <div id="status" class="status"></div>
+  <div id="results"></div>
+</main>
+<footer>資料來源：全港STORE總表 VER 20261203（總表＋萬屈偏遠）｜GDN Code 對照：嘉頓值班表 2026-10至11</footer>
+<script>
+const STORES = /*__DATA__*/[];
+
+// Precompute search keys
+const nz = s => s.replace(/^0+(?=.)/, '');
+for (const s of STORES) {
+  s._s = String(s.s).toLowerCase();
+  s._g = s.g ? String(s.g).toLowerCase() : '';
+  s._n = String(s.n).toLowerCase().replace(/\s+/g, '');
+  s._sn = /^\d+$/.test(s._s) ? nz(s._s) : s._s;
+  s._gn = /^\d+$/.test(s._g) ? nz(s._g) : s._g;
+}
+
+function normQuery(q) {
+  let s = String(q || '').toLowerCase().replace(/\s+/g, '');
+  const m = s.match(/^(wcl|pns|mng|wtc)[-_－]?(.+)$/);   // ignore WCL-/PNS-/MNG-/WTC- prefix
+  if (m) s = m[2];
+  return s;
+}
+
+function search(raw) {
+  const q = normQuery(raw);
+  if (!q) return [];
+  const qn = /^\d+$/.test(q) ? nz(q) : q;
+  const out = [];
+  for (const s of STORES) {
+    let rank = 99, how = '';
+    const exactStore = s._s === q || s._sn === qn;
+    const exactGdn = s._g && (s._g === q || s._gn === qn);
+    if (exactStore) { rank = 0; how = 'StoreCode 完全符合'; }
+    else if (exactGdn) { rank = 0; how = 'GDN Code 完全符合'; }
+    else if (s._s.startsWith(q) || s._sn.startsWith(qn)) { rank = 1; how = 'StoreCode 前綴'; }
+    else if (s._g && (s._g.startsWith(q) || s._gn.startsWith(qn))) { rank = 1; how = 'GDN Code 前綴'; }
+    else if (s._s.includes(q)) { rank = 2; how = 'StoreCode 包含'; }
+    else if (s._g && s._g.includes(q)) { rank = 2; how = 'GDN Code 包含'; }
+    else if (s._n.includes(q)) { rank = 3; how = '分店名稱包含'; }
+    if (rank < 99) out.push({ s, rank, how });
+  }
+  out.sort((a, b) => a.rank - b.rank);
+  return out;
+}
+
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function card(r) {
+  const s = r.s;
+  return `<article class="card">
+    <div class="top">
+      <span class="ch ch-${esc(s.c)}">${esc(s.c)}</span>
+      <span class="code">${esc(s.s)}</span>
+      ${s.r ? '<span class="tag tag-remote">偏遠</span>' : ''}
+      ${s.g ? `<span class="tag tag-gdn">GDN Code：${esc(s.g)}</span>` : ''}
+      <span class="tag tag-match">${esc(r.how)}</span>
+    </div>
+    <div class="name">${esc(s.n)}</div>
+    <p class="addr">${esc(s.a) || '<span class="hint">（冇地址資料）</span>'}</p>
+    <dl>
+      <dt>Channel</dt><dd>${esc(s.c)}</dd>
+      <dt>StoreCode</dt><dd>${esc(s.s)}</dd>
+      ${s.g ? `<dt>GDN Code</dt><dd>${esc(s.g)}</dd>` : ''}
+      <dt>行政區</dt><dd>${esc(s.d) || '—'}</dd>
+      <dt>細分區</dt><dd>${esc(s.z) || '—'}</dd>
+      <dt>營業時間</dt><dd>${esc(s.h) || '未有資料'}</dd>
+    </dl>
+  </article>`;
+}
+
+const qEl = document.getElementById('q');
+const resEl = document.getElementById('results');
+const stEl = document.getElementById('status');
+
+function render() {
+  const raw = qEl.value;
+  if (!normQuery(raw)) {
+    const c = {};
+    for (const s of STORES) c[s.c] = (c[s.c] || 0) + 1;
+    stEl.textContent = '';
+    resEl.innerHTML = `<div class="empty">請輸入 Store Code 開始搜尋</div>
+      <p class="hint">收錄 ${STORES.length} 間：${['PNS','MNG','WCL','WTC'].map(k => k + ' ' + (c[k]||0)).join('、')}（包括萬屈偏遠 ${STORES.filter(s=>s.r).length} 間）。<br>
+      同一個 StoreCode 可能喺唔同 Channel 出現，結果會逐個 Channel 分開列出。<br>
+      前置 0 可省略，例如搜 27 都會搵到 027；可加 WCL- / PNS- 等前綴。</p>`;
+    return;
+  }
+  const res = search(raw);
+  if (!res.length) {
+    stEl.textContent = '';
+    resEl.innerHTML = `<div class="empty">搵唔到「${esc(raw.trim())}」<br><span class="hint">請檢查 Store Code 有冇打錯，或者試下用分店名稱搜尋。</span></div>`;
+    return;
+  }
+  stEl.textContent = `搵到 ${res.length} 間`;
+  resEl.innerHTML = res.map(card).join('');
+}
+
+qEl.addEventListener('input', render);
+document.getElementById('clear').addEventListener('click', () => { qEl.value = ''; render(); qEl.focus(); });
+// allow ?q=027 deep link
+const p = new URLSearchParams(location.search).get('q');
+if (p) qEl.value = p;
+render();
+</script>
+</body>
+</html>
