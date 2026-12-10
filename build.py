@@ -101,6 +101,22 @@ def ingest(ws, header_row):
 
 ingest(mwb['MNG-美素'], 1)
 ingest(mwb['WTC-美素'], 5)
+
+# DATA-2：只補原本完全冇奶粉系列資料嘅店，唔改已有店嘅有賣／冇賣
+milk2=collections.defaultdict(lambda: collections.defaultdict(set))
+_milk_main=milk
+milk=milk2
+dwb=openpyxl.load_workbook('/workspace/store-search/data/friso-oos-data2.xlsx', data_only=True)
+ingest(dwb['MNG'], 1)
+ingest(dwb['WTC'], 1)
+milk=_milk_main
+filled=collections.Counter()
+for key,bucket in milk2.items():
+    if key in milk and any(milk[key].values()):
+        continue
+    milk[key]=bucket
+    filled[key[0]] += 1
+print('data2 filled previously empty stores', dict(filled))
 ORDER=['gold','royal','org','sig','mom','kid','ha']
 attached=collections.Counter()
 for s in stores:
