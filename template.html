@@ -22,7 +22,7 @@
   main { padding:10px 12px 40px; max-width:720px; margin:0 auto; }
   header .inner { max-width:720px; margin:0 auto; }
   .status { font-size:14px; color:var(--muted); margin:6px 2px 10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
   .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .ch { font-weight:700; font-size:13px; padding:3px 8px; border-radius:6px; letter-spacing:.5px; }
   /* 結果卡底色：WTC 淺綠、MNG 橙、WCL 紅、PNS 深藍 */
@@ -43,16 +43,19 @@
   .tag-remote { color:#9c5b00; border-color:#f0b429; background:#fff8e1; }
   .tag-gdn { color:#5f3dc4; border-color:#b197fc; background:#f3f0ff; }
   .tag-match { color:var(--muted); border-color:var(--line); background:#f8f9fa; }
-  .name { font-size:18px; font-weight:700; margin:8px 0 4px; }
-  .addr { font-size:15px; line-height:1.45; margin:0 0 6px; }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:6px 0 0; font-size:14px; }
+  .name { font-size:18px; font-weight:700; margin:6px 0 2px; }
+  .addr { font-size:15px; line-height:1.35; margin:0; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:1px 8px; margin:0; font-size:13px; line-height:1.35; }
+  .card-grid { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:start; }
+  .sidecol { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .sidecol dl { justify-items:start; }
   dt { color:var(--muted); white-space:nowrap; } dd { margin:0; }
   .empty { text-align:center; color:var(--muted); padding:30px 10px; font-size:16px; }
   .hint { font-size:13px; color:var(--muted); line-height:1.6; }
   footer { font-size:12px; color:var(--muted); text-align:center; padding:10px; }
   mark { background:#fff3bf; padding:0 1px; border-radius:2px; }
   .mapbtn { display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    margin-top:10px; padding:10px 16px; min-height:44px; border-radius:10px;
+    margin-top:0; padding:6px 12px; min-height:36px; border-radius:10px; white-space:nowrap;
     background:#fff; color:#1a56c4; font-weight:700; font-size:16px; text-decoration:none;
     border:1px solid rgba(0,0,0,.18); }
   .mapbtn:active { background:#eef3fb; }
@@ -134,23 +137,26 @@ function mapLink(s) {
 function card(r) {
   const s = r.s;
   return `<article class="card chbg-${esc(s.c)}">
-    <div class="top">
-      <span class="ch ch-${esc(s.c)}">${esc(s.c)}</span>
-      <span class="code">${esc(s.s)}</span>
-      ${s.r ? '<span class="tag tag-remote">偏遠</span>' : ''}
-      ${s.g ? `<span class="tag tag-gdn">GDN Code：${esc(s.g)}</span>` : ''}
+    <div class="card-grid">
+      <div class="maincol">
+        <div class="top">
+          <span class="ch ch-${esc(s.c)}">${esc(s.c)}</span>
+          <span class="code">${esc(s.s)}</span>
+          ${s.r ? '<span class="tag tag-remote">偏遠</span>' : ''}
+          ${s.g ? `<span class="tag tag-gdn">GDN Code：${esc(s.g)}</span>` : ''}
+        </div>
+        <div class="name">${esc(s.n)}</div>
+        <p class="addr">${esc(s.a) || '<span class="hint">（冇地址資料）</span>'}</p>
+      </div>
+      <div class="sidecol">
+        ${mapLink(s)}
+        <dl>
+          <dt>行政區</dt><dd>${esc(s.d) || '—'}</dd>
+          <dt>細分區</dt><dd>${esc(s.z) || '—'}</dd>
+          <dt>營業時間</dt><dd>${esc(s.h) || '未有資料'}</dd>
+        </dl>
+      </div>
     </div>
-    <div class="name">${esc(s.n)}</div>
-    <p class="addr">${esc(s.a) || '<span class="hint">（冇地址資料）</span>'}</p>
-    ${mapLink(s)}
-    <dl>
-      <dt>Channel</dt><dd>${esc(s.c)}</dd>
-      <dt>StoreCode</dt><dd>${esc(s.s)}</dd>
-      ${s.g ? `<dt>GDN Code</dt><dd>${esc(s.g)}</dd>` : ''}
-      <dt>行政區</dt><dd>${esc(s.d) || '—'}</dd>
-      <dt>細分區</dt><dd>${esc(s.z) || '—'}</dd>
-      <dt>營業時間</dt><dd>${esc(s.h) || '未有資料'}</dd>
-    </dl>
   </article>`;
 }
 
