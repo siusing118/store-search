@@ -130,10 +130,14 @@ function mapQuery(s) {
   const parts = [];
   const addr = String(s.a || '').trim();
   const name = String(s.n || '').trim();
-  const dist = String(s.d || '').trim();
-  if (!/香港/.test(addr) && !/香港/.test(name)) parts.push('香港');
-  if (dist && !addr.includes(dist.replace(/區$/, ''))) parts.push(dist);
-  if (name) parts.push(name);
+  // 百佳／萬寧／屈臣氏：加品牌，Google 較易落到該店所在建築物，而唔係旁邊屋苑。
+  // 惠康渠道有 Market Place 等，唔加「惠康」。
+  const brand = {PNS:'百佳', MNG:'萬寧', WTC:'屈臣氏'}[s.c];
+  if (brand) parts.push(brand);
+  else if (!/香港/.test(addr) && !/香港/.test(name)) parts.push('香港');
+  // 分店名如果已經包含喺地址入面（例如分店名「俊宏軒」、地址「俊宏軒商場」），
+  // 再單獨加一次會令 Google 落到屋苑。
+  if (name && !addr.includes(name)) parts.push(name);
   if (addr) parts.push(addr);
   return parts.join(' ');
 }
