@@ -51,6 +51,11 @@
   .hint { font-size:13px; color:var(--muted); line-height:1.6; }
   footer { font-size:12px; color:var(--muted); text-align:center; padding:10px; }
   mark { background:#fff3bf; padding:0 1px; border-radius:2px; }
+  .mapbtn { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    margin-top:10px; padding:10px 16px; min-height:44px; border-radius:10px;
+    background:#fff; color:#1a56c4; font-weight:700; font-size:16px; text-decoration:none;
+    border:1px solid rgba(0,0,0,.18); }
+  .mapbtn:active { background:#eef3fb; }
 </style>
 </head>
 <body>
@@ -107,6 +112,25 @@ function search(raw) {
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+function mapQuery(s) {
+  const parts = [];
+  const addr = String(s.a || '').trim();
+  const name = String(s.n || '').trim();
+  const dist = String(s.d || '').trim();
+  if (!/香港/.test(addr) && !/香港/.test(name)) parts.push('香港');
+  if (dist && !addr.includes(dist.replace(/區$/, ''))) parts.push(dist);
+  if (name) parts.push(name);
+  if (addr) parts.push(addr);
+  return parts.join(' ');
+}
+
+function mapLink(s) {
+  const addr = String(s.a || '').trim();
+  if (!addr) return '';
+  const href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapQuery(s));
+  return `<a class="mapbtn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Google Map 位置</a>`;
+}
+
 function card(r) {
   const s = r.s;
   return `<article class="card chbg-${esc(s.c)}">
@@ -118,6 +142,7 @@ function card(r) {
     </div>
     <div class="name">${esc(s.n)}</div>
     <p class="addr">${esc(s.a) || '<span class="hint">（冇地址資料）</span>'}</p>
+    ${mapLink(s)}
     <dl>
       <dt>Channel</dt><dd>${esc(s.c)}</dd>
       <dt>StoreCode</dt><dd>${esc(s.s)}</dd>
