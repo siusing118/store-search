@@ -161,6 +161,54 @@ with open('/workspace/store-search/data/manual-series.csv', encoding='utf-8') as
 print('manual series applied', len(manual_applied))
 print('manual series skipped', manual_skipped)
 
+# DATA-3：只補呢 24 間「部分系列未有資料」嘅空白格，已有嘅有賣／冇賣唔改
+TARGETS_24={
+    ('MNG','BU'),('MNG','EM'),('MNG','FA'),('MNG','FU'),('MNG','GC'),('MNG','GD'),
+    ('MNG','GH'),('MNG','HU'),('MNG','HZ'),('MNG','IQ'),('MNG','KX'),('MNG','KZ'),
+    ('MNG','MK'),('MNG','NR'),('MNG','PJ'),('MNG','PZ'),('MNG','SS'),('MNG','SY'),
+    ('MNG','WX'),
+    ('WTC','302'),('WTC','374'),('WTC','378'),('WTC','403'),('WTC','473'),
+}
+milk3=collections.defaultdict(lambda: collections.defaultdict(set))
+_milk_main=milk
+milk=milk3
+d3wb=openpyxl.load_workbook('/workspace/store-search/data/friso-oos-data3.xlsx', data_only=True)
+ingest(d3wb['OOS Raw Oct 03, 26 - Oct 04, 26'], 5)
+milk=_milk_main
+
+def flags_of(bucket):
+    out=[]
+    for ser in ORDER:
+        ans=None if not bucket else bucket.get(ser)
+        if not ans:
+            out.append('u')
+        elif 'A' in ans:
+            out.append('y')
+        else:
+            out.append('n')
+    return ''.join(out)
+
+d3_changed=[]
+d3_conflict=[]
+for s in stores:
+    key=(s['c'], str(s['s']))
+    if key not in TARGETS_24:
+        continue
+    cur=list(s.get('f') or 'u'*7)
+    add=flags_of(milk3.get(key))
+    changed=False
+    for i,b in enumerate(add):
+        if cur[i]=='u' and b!='u':
+            cur[i]=b
+            changed=True
+        elif cur[i] in ('y','n') and b in ('y','n') and cur[i]!=b:
+            d3_conflict.append((key, ORDER[i], cur[i], b))
+    if changed:
+        s['f']=''.join(cur)
+        d3_changed.append((key, s['f']))
+print('data3 stores updated', len(d3_changed))
+print('data3 conflicts kept existing', d3_conflict)
+
 
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
