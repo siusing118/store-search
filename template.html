@@ -56,10 +56,10 @@
 <body>
 <header><div class="inner">
   <h1>Store Code 搜尋</h1>
-  <p class="sub">輸入 StoreCode（例如 027、455、HM）或 GDN Code，亦可輸入分店名稱</p>
+  <p class="sub">輸入完整 StoreCode（例如 027、455、HM）或 GDN Code，完全符合先會顯示結果</p>
   <div class="box">
     <input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-      placeholder="Store Code / GDN Code / 舖名" aria-label="搜尋">
+      placeholder="完整 Store Code / GDN Code" aria-label="搜尋">
     <button id="clear" type="button" aria-label="清除">✕</button>
   </div>
 </div></header>
@@ -99,11 +99,6 @@ function search(raw) {
     const exactGdn = s._g && (s._g === q || s._gn === qn);
     if (exactStore) { rank = 0; how = 'StoreCode 完全符合'; }
     else if (exactGdn) { rank = 0; how = 'GDN Code 完全符合'; }
-    else if (s._s.startsWith(q) || s._sn.startsWith(qn)) { rank = 1; how = 'StoreCode 前綴'; }
-    else if (s._g && (s._g.startsWith(q) || s._gn.startsWith(qn))) { rank = 1; how = 'GDN Code 前綴'; }
-    else if (s._s.includes(q)) { rank = 2; how = 'StoreCode 包含'; }
-    else if (s._g && s._g.includes(q)) { rank = 2; how = 'GDN Code 包含'; }
-    else if (s._n.includes(q)) { rank = 3; how = '分店名稱包含'; }
     if (rank < 99) out.push({ s, rank, how });
   }
   out.sort((a, b) => a.rank - b.rank);
@@ -120,7 +115,6 @@ function card(r) {
       <span class="code">${esc(s.s)}</span>
       ${s.r ? '<span class="tag tag-remote">偏遠</span>' : ''}
       ${s.g ? `<span class="tag tag-gdn">GDN Code：${esc(s.g)}</span>` : ''}
-      <span class="tag tag-match">${esc(r.how)}</span>
     </div>
     <div class="name">${esc(s.n)}</div>
     <p class="addr">${esc(s.a) || '<span class="hint">（冇地址資料）</span>'}</p>
@@ -148,13 +142,13 @@ function render() {
     resEl.innerHTML = `<div class="empty">請輸入 Store Code 開始搜尋</div>
       <p class="hint">收錄 ${STORES.length} 間：${['PNS','MNG','WCL','WTC'].map(k => k + ' ' + (c[k]||0)).join('、')}（包括萬屈偏遠 ${STORES.filter(s=>s.r).length} 間）。<br>
       同一個 StoreCode 可能喺唔同 Channel 出現，結果會逐個 Channel 分開列出。<br>
-      前置 0 可省略，例如搜 27 都會搵到 027；可加 WCL- / PNS- 等前綴。</p>`;
+      只顯示完全符合嘅 Store Code 或 GDN Code。前置 0 可省略，例如搜 27 都會搵到 027；可加 WCL- / PNS- 等前綴。</p>`;
     return;
   }
   const res = search(raw);
   if (!res.length) {
     stEl.textContent = '';
-    resEl.innerHTML = `<div class="empty">搵唔到「${esc(raw.trim())}」<br><span class="hint">請檢查 Store Code 有冇打錯，或者試下用分店名稱搜尋。</span></div>`;
+    resEl.innerHTML = `<div class="empty">搵唔到「${esc(raw.trim())}」<br><span class="hint">請檢查 Store Code 有冇打錯，要輸入完整 Store Code 先會顯示結果。</span></div>`;
     return;
   }
   stEl.textContent = `搵到 ${res.length} 間`;
