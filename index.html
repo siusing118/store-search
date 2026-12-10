@@ -24,8 +24,20 @@
   .status { font-size:14px; color:var(--muted); margin:6px 2px 10px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
   .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .ch { font-weight:700; font-size:13px; color:#fff; padding:3px 8px; border-radius:6px; letter-spacing:.5px; }
-  .ch-PNS { background:#d9480f; } .ch-WCL { background:#2b8a3e; } .ch-MNG { background:#c2255c; } .ch-WTC { background:#1971c2; }
+  .ch { font-weight:700; font-size:13px; padding:3px 8px; border-radius:6px; letter-spacing:.5px; }
+  /* 結果卡底色：WTC 淺綠、MNG 橙、WCL 紅、PNS 深藍 */
+  .card.chbg-WTC { background:#c8f5c8; color:#12351a; border-color:#7dcc7d; }
+  .card.chbg-MNG { background:#ffb347; color:#3b2200; border-color:#e8941f; }
+  .card.chbg-WCL { background:#d32f2f; color:#ffffff; border-color:#b71c1c; }
+  .card.chbg-PNS { background:#0d2f6b; color:#ffffff; border-color:#082047; }
+  .card.chbg-WTC .ch { background:#1f7a32; color:#fff; }
+  .card.chbg-MNG .ch { background:#9a4d00; color:#fff; }
+  .card.chbg-WCL .ch { background:#7f1414; color:#fff; }
+  .card.chbg-PNS .ch { background:#1c4d9c; color:#fff; }
+  .card.chbg-WCL dt, .card.chbg-PNS dt,
+  .card.chbg-WCL .hint, .card.chbg-PNS .hint { color:#f4f6f8; }
+  .card.chbg-WTC dt, .card.chbg-MNG dt { color:#3d4a40; }
+  .card.chbg-MNG dt { color:#4a3208; }
   .code { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
   .tag { font-size:12px; padding:2px 7px; border-radius:999px; border:1px solid; }
   .tag-remote { color:#9c5b00; border-color:#f0b429; background:#fff8e1; }
@@ -102,7 +114,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp
 
 function card(r) {
   const s = r.s;
-  return `<article class="card">
+  return `<article class="card chbg-${esc(s.c)}">
     <div class="top">
       <span class="ch ch-${esc(s.c)}">${esc(s.c)}</span>
       <span class="code">${esc(s.s)}</span>
