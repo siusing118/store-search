@@ -235,6 +235,15 @@ for s in stores:
     s['f']=''.join(cur)
     print('user sold 5', key, s['n'], s['f'])
 
+# 用戶更正：MNG CS 長沙灣廣場而家冇賣媽媽奶粉同 HA低敏
+for s in stores:
+    if s['c']=='MNG' and str(s['s'])=='CS':
+        cur=list(s.get('f') or 'u'*7)
+        cur[ORDER.index('mom')]='n'
+        cur[ORDER.index('ha')]='n'
+        s['f']=''.join(cur)
+        print('MNG CS mom/ha set to n', s['f'])
+
 
 data=json.dumps(stores,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 tpl=open('template.html',encoding='utf-8').read()
